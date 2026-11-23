@@ -3,11 +3,9 @@
 #include <math.h>
 #include <locale.h>
 
-// Константы для повышения читаемости кода
-#define EPSILON 1e-9 // Порог для сравнения с нулем
-#define LOG_BASE_2 0.6931471805599453 // ln(2)
-#define COS_HALF 0.8775825618903728 // cos(0.5)
+#define EPSILON 1e-9
 
+// Монотонная функция Y(x)
 double y_function(double x) {
     if (x <= 0 || fabs(x) < EPSILON) {
         printf("Ошибка! Аргумент должен быть положительным.\n");
@@ -20,23 +18,37 @@ double y_function(double x) {
     return numerator / denominator;
 }
 
-double v_function(double x) {
-    if (fabs(x) < EPSILON) { 
-        printf("Ошибка! Аргумент не может быть равен 0 во втором случае.\n");
-        return NAN;
+// Кусочная функция f(x)
+double f_new(double x) {
+    if (x == 2) {
+        return (cos(3 * x) + pow(x, 3)) / (sin(3 * x) - 3 * x);
     }
+    else if (x > 2) {
+        return sin(x) * sin(x) + sqrt(x * x + 2);
+    }
+    else { // x < 2
+        double arg = fabs(atan(x) - exp(-x));
+        double log2_arg = log(arg) / log(2);
+        return pow(x, 3) * pow(log2_arg, 3);
+    }
+}
 
-    if (x > 0) {
-        return exp(sin(x));
-    }
-    else if (x >= -2) { 
+void tabulate(double (*func)(double), double a, double b, double step, const char* name) {
+    printf("\nТабуляция функции %s на [%.4f, %.4f] с шагом %.4f\n", name, a, b, step);
+    printf("--------------------\n");
+    printf("| %10s | %10s |\n", "X", "Значение");
+    printf("--------------------\n");
 
-        return COS_HALF;
+    double x = a;
+    double eps = 1e-12;
+    while (x <= b + eps) {
+        double result = func(x);
+        if (!isnan(result)) {
+            printf("| %10.4f | %10.4f |\n", x, result);
+        }
+        x += step;
     }
-    else {
-        
-        return log(fabs(x)) / LOG_BASE_2 / (pow(sin(x), 3) - 3);
-    }
+    printf("--------------------\n");
 }
 
 int main() {
@@ -47,7 +59,7 @@ int main() {
     // Интерфейс А: Выбор функции
     printf("Выберите функцию:\n"
         "[1] Монотонная функция Y(x)\n"
-        "[2] Кусочная функция V(x)\n");
+        "[2] Кусочная функция f(x)\n");
     scanf("%d", &choice);
 
     while (choice != 1 && choice != 2) {
@@ -64,35 +76,17 @@ int main() {
     printf("Шаг (h): ");
     scanf("%lf", &step);
 
-
     if (a > b) {
         double temp = a;
         a = b;
         b = temp;
     }
 
-    printf("\nТаблица вычислений\n--------------------\n");
-    printf("| %10s | %10s |\n", "X", "Значение");
-    printf("--------------------\n");
-
-    for (double x = a; x <= b; x += step) {
-        double result;
-
-        switch (choice) {
-        case 1:
-            result = y_function(x);
-            break;
-        case 2:
-            result = v_function(x);
-            break;
-        }
-
-        if (!isnan(result)) {
-            printf("| %10.4f | %10.4f |\n", x, result);
-        }
+    if (choice == 1) {
+        tabulate(y_function, a, b, step, "Y(x)");
     }
-
-    printf("--------------------\n");
-
+    else {
+        tabulate(f_new, a, b, step, "f(x)");
+    }
     return 0;
 }
