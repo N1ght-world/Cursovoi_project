@@ -3,90 +3,108 @@
 #include <math.h>
 #include <locale.h>
 
-#define EPSILON 1e-9
+#define PI 3.14159265
+#define EPS 0.000001
+#define ERROR 1.0e308
 
-// Монотонная функция Y(x)
-double y_function(double x) {
-    if (x <= 0 || fabs(x) < EPSILON) {
-        printf("Ошибка! Аргумент должен быть положительным.\n");
-        return NAN;
+double Y(double x);
+double V(double x);
+void graph(double y);
+
+int main()
+{
+    setlocale(LC_ALL, "Rus");
+    int n, i;
+    double a, b, h, x, y;
+
+    printf("1 - Y(x)\n2 - V(x)\n");
+    printf("Выберите функцию: ");
+    if (scanf("%d", &n) != 1 || n < 1 || n > 2)
+    {
+        printf("Ошибка выбора функции\n");
+        return 1;
     }
+    printf("Введите начало интервала: ");
+    if (scanf("%lf", &a) != 1) return 1;
+    printf("Введите конец интервала: ");
+    if (scanf("%lf", &b) != 1) return 1;
+    printf("Введите шаг: ");
+    if (scanf("%lf", &h) != 1) return 1;
 
-    double numerator = pow(0.8, sqrt(x) + 1) - x;
-    double denominator = pow(x, 3) + x + 4;
-
-    return numerator / denominator;
-}
-
-// Кусочная функция f(x)
-double f_new(double x) {
-    if (x == 2) {
-        return (cos(3 * x) + pow(x, 3)) / (sin(3 * x) - 3 * x);
+    // Проверка исходных данных
+    if (!isfinite(a) || !isfinite(b) || !isfinite(h) ||
+        a > b || h <= 0 || (b - a) / h > 10000)
+    {
+        printf("Ошибка ввода интервала или шага\n");
+        return 1;
     }
-    else if (x > 2) {
-        return sin(x) * sin(x) + sqrt(x * x + 2);
+    printf("\nТаблица значений функции\n");
+    printf("     x          f(x)\n");
+    for (i = 0; i <= (b - a) / h + EPS; i++)
+    {
+        x = a + i * h;
+        if (n == 1) y = Y(x);
+        else y = V(x);
+        if (y == ERROR)
+            printf("%8.3lf   Не определена\n", x);
+        else
+            printf("%8.3lf   %10.4lf\n", x, y);
     }
-    else { // x < 2
-        double arg = fabs(atan(x) - exp(-x));
-        double log2_arg = log(arg) / log(2);
-        return pow(x, 3) * pow(log2_arg, 3);
-    }
-}
-
-void tabulate(double (*func)(double), double a, double b, double step, const char* name) {
-    printf("\nТабуляция функции %s на [%.4f, %.4f] с шагом %.4f\n", name, a, b, step);
-    printf("--------------------\n");
-    printf("| %10s | %10s |\n", "X", "Значение");
-    printf("--------------------\n");
-
-    double x = a;
-    double eps = 1e-12;
-    while (x <= b + eps) {
-        double result = func(x);
-        if (!isnan(result)) {
-            printf("| %10.4f | %10.4f |\n", x, result);
-        }
-        x += step;
-    }
-    printf("--------------------\n");
-}
-
-int main() {
-    setlocale(LC_ALL, "ru_RU.UTF-8");
-    int choice;
-    double a, b, step;
-
-    // Интерфейс А: Выбор функции
-    printf("Выберите функцию:\n"
-        "[1] Монотонная функция Y(x)\n"
-        "[2] Кусочная функция f(x)\n");
-    scanf("%d", &choice);
-
-    while (choice != 1 && choice != 2) {
-        printf("Неверный выбор. Повторите ввод: ");
-        scanf("%d", &choice);
-    }
-
-    // Интерфейс Б: Задание шага и интервала табуляции
-    printf("\nЗадайте границы интервала и шаг табуляции:\n");
-    printf("Левая граница (a): ");
-    scanf("%lf", &a);
-    printf("Правая граница (b): ");
-    scanf("%lf", &b);
-    printf("Шаг (h): ");
-    scanf("%lf", &step);
-
-    if (a > b) {
-        double temp = a;
-        a = b;
-        b = temp;
-    }
-
-    if (choice == 1) {
-        tabulate(y_function, a, b, step, "Y(x)");
-    }
-    else {
-        tabulate(f_new, a, b, step, "f(x)");
+    printf("\nГрафик функции:\n");
+    for (i = 0; i <= (b - a) / h + EPS; i++)
+    {
+        x = a + i * h;
+        if (n == 1) y = Y(x);
+        else y = V(x);
+        printf("%8.3lf |", x);
+        graph(y);
+        printf("\n");
     }
     return 0;
+}
+
+double Y(double x)
+{
+    double y;
+    if (!isfinite(x) || x <= 0 || fabs(cos(x)) < EPS)
+        return ERROR;
+    y = (0.8 * pow(tan(x), 2) + 1) /
+        (pow(x, -1.0 / 8) + PI / 4);
+    if (!isfinite(y)) return ERROR;
+    return y;
+}
+
+double V(double x)
+{
+    double y, z;
+    if (!isfinite(x)) return ERROR;
+    if (fabs(x - 2) < EPS)
+    {
+        z = sin(3 * x) - 3 * x;
+        if (fabs(z) < EPS) return ERROR;
+        y = (cos(3 * x) + pow(x, 3)) / z;
+    }
+    else if (x > 2)
+        y = pow(sin(x), 2) + sqrt(x * x + 2);
+    else
+    {
+        z = fabs(atan(x) - exp(-x));
+        if (z < EPS || !isfinite(z)) return ERROR;
+        y = pow(x, 3) * log(z) / log(1.5);
+    }
+    if (!isfinite(y)) return ERROR;
+    return y;
+}
+
+void graph(double y)
+{
+    int i, k;
+    if (y == ERROR)
+    {
+        printf("Не определена");
+        return;
+    }
+    k = (int)fmin(fabs(y), 50);
+    for (i = 0; i < k; i++)
+        printf("*");
 }
