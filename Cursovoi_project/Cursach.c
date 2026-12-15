@@ -9,18 +9,18 @@
 
 typedef double (*TFun)(double);
 
-double func_Y(double x);
-double func_V(double x);
-double rand_double(double a, double b);
-TFun select_func();
-int check(TFun f, double x);
-int result(TFun f, double x);
-int t_rez(TFun f, double a, double b, double h, int type, double scale);
-int graph(double y, double scale);
+double func_Y(double x); // Вычисляет Y(x); возвращает значение функции.
+double func_V(double x); // Вычисляет кусочную V(x); возвращает значение нужной ветви.
+double rand_double(double a, double b); // Генерирует аргумент между a и b для случайных испытаний.
+TFun select_func(); // Выбирает Y или V; возвращает указатель либо NULL при ошибке.
+int check(TFun f, double x); // Проверяет допустимость x для f; возвращает 1 или 0.
+int result(TFun f, double x); // Вычисляет и выводит f(x); возвращает число успешных точек (0 или 1).
+int t_rez(TFun f, double a, double b, double h, int type, double scale); // Строит таблицу или график; возвращает число успешных точек.
+int graph(double y, double scale); // Выводит строку графика с учётом знака и масштаба; возвращает число звёздочек.
 
 int main()
 {
-    setlocale(LC_CTYPE, "RUS");
+    setlocale(LC_CTYPE, "ru_RU.UTF-8");
     srand((unsigned int)time(NULL));
 
     int menu = 0, type = 0, n = 0, i, count;
@@ -304,14 +304,12 @@ double func_V(double x)
     {
         x = 2;
 
-        return (cos(3 * x) + pow(x, 3)) /
-               (sin(3 * x) - 3 * x);
+        return (cos(3 * x) + pow(x, 3)) / (sin(3 * x) - 3 * x);
     }
     else if (x > 2)
         return pow(sin(x), 2) + sqrt(x * x + 2);
     else
-        return pow(x, 3) *
-               log(fabs(atan(x) - exp(-x))) / log(1.5);
+        return pow(x, 3) * log(fabs(atan(x) - exp(-x))) / log(1.5);
 }
 
 // Выбор функции
